@@ -1,5 +1,24 @@
 import type { NextConfig } from "next";
 
+/** Host serving uploaded media (AWS_PUBLIC_BASE_URL on the API), e.g. an S3/CDN URL. */
+function mediaPattern() {
+  const raw = process.env.NEXT_PUBLIC_MEDIA_URL;
+  if (!raw) return [];
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return [];
+    return [
+      {
+        protocol: url.protocol.slice(0, -1) as "http" | "https",
+        hostname: url.hostname,
+        ...(url.port ? { port: url.port } : {}),
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
@@ -7,6 +26,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "img.freepik.com" },
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "api.dicebear.com" },
+      ...mediaPattern(),
     ],
     maximumRedirects: 0,
   },
