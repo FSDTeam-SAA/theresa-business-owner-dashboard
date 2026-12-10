@@ -41,7 +41,7 @@ export function BusinessName({
       <h2
         className={cn(
           caslon.className,
-          "text-center text-[26px] leading-[1.2] font-bold text-brand-900 italic sm:text-[32px]",
+          "text-center text-[26px] leading-[1.2] font-semibold text-brand-900 italic sm:text-[32px]",
         )}
       >
         {name}
