@@ -49,7 +49,7 @@ function LogoImage({
       name={name}
       src={src}
       size={160}
-      className={cn(ringClass, "size-[120px]! sm:size-[160px]!")}
+      className={cn(ringClass, "bg-brand-900 size-[120px]! sm:size-[160px]!")}
     />
   );
 }
