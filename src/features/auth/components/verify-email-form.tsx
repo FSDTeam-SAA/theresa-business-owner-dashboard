@@ -12,16 +12,30 @@ import styles from "../auth.module.css";
 import {
   errorMessage,
   readRecoveryState,
+  readVerificationEmail,
   requestPasswordReset,
+  resendAccountVerification,
+  verifyAccountEmail,
   verifyResetCode,
   writeRecoveryState,
+  writeVerificationEmail,
 } from "../api/auth.api";
+
+/**
+ * - `recovery`: password-reset code (POST /auth/verify → resetToken).
+ * - `signup`: registration email verification (POST /auth/verify-email).
+ */
+export type VerifyEmailMode = "recovery" | "signup";
 
 const codeSchema = z.object({
   code: z.string().regex(/^\d{6}$/, "Enter the 6-digit verification code."),
 });
 
-export function VerifyEmailForm() {
+export function VerifyEmailForm({
+  mode = "recovery",
+}: {
+  mode?: VerifyEmailMode;
+}) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [remaining, setRemaining] = useState(59);
@@ -36,20 +50,30 @@ export function VerifyEmailForm() {
   });
   const code = useWatch({ control, name: "code" });
 
-  function recoveryEmail() {
-    const email = readRecoveryState()?.email;
+  function targetEmail() {
+    const email =
+      mode === "signup" ? readVerificationEmail() : readRecoveryState()?.email;
     if (!email)
       setMessage(
-        "Your reset session has expired. Request a new code from Forgot Password.",
+        mode === "signup"
+          ? "Your verification session has expired. Log in to get a new code."
+          : "Your reset session has expired. Request a new code from Forgot Password.",
       );
     return email;
   }
 
   async function submit({ code: otp }: z.infer<typeof codeSchema>) {
     setMessage("");
-    const email = recoveryEmail();
+    const email = targetEmail();
     if (!email) return;
     try {
+      if (mode === "signup") {
+        await verifyAccountEmail(email, otp);
+        writeVerificationEmail(null);
+        // The login page signs in with credentials still held in memory.
+        router.replace("/login?verified=1");
+        return;
+      }
       const { resetToken } = await verifyResetCode(email, otp);
       writeRecoveryState({ email, resetToken });
       router.push("/reset-password");
@@ -60,10 +84,11 @@ export function VerifyEmailForm() {
 
   async function resend() {
     setMessage("");
-    const email = recoveryEmail();
+    const email = targetEmail();
     if (!email) return;
     try {
-      await requestPasswordReset(email);
+      if (mode === "signup") await resendAccountVerification(email);
+      else await requestPasswordReset(email);
       setRemaining(59);
       setMessage("A new code has been sent to your email.");
     } catch (error) {

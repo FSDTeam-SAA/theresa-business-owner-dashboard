@@ -10,7 +10,13 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { AuthField, AuthHeading, FormErrors, FormNotice } from "./auth-fields";
 import styles from "../auth.module.css";
-import { errorMessage, registerAccount } from "../api/auth.api";
+import {
+  EMAIL_NOT_VERIFIED,
+  errorMessage,
+  holdCredentials,
+  registerAccount,
+  writeVerificationEmail,
+} from "../api/auth.api";
 import { getDashboardUrl } from "@/lib/dashboard-url";
 
 const signupSchema = z
@@ -83,6 +89,13 @@ export function SignupForm({
       password: values.password,
       redirect: false,
     }).catch(() => undefined);
+    if (result?.error === EMAIL_NOT_VERIFIED) {
+      // A 6-digit code was emailed; verify, then sign-in resumes automatically.
+      writeVerificationEmail(values.email);
+      holdCredentials(values.email, values.password, values.accountType);
+      router.push("/verify-email?mode=signup");
+      return;
+    }
     if (!result?.ok || result.error) {
       // This app may not serve the new role; continue in the role's own app.
       const roleDashboard = getDashboardUrl(values.accountType);

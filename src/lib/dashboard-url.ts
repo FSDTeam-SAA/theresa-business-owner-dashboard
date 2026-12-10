@@ -14,7 +14,9 @@ export function getDashboardUrl(role: string | undefined): string | null {
     const url = new URL(raw);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (url.username || url.password) return null;
-    return `${url.origin}/dashboard`;
+    // The admin app's home is "/" (it has no /dashboard route).
+    const home = role?.toLowerCase() === "admin" ? "/" : "/dashboard";
+    return `${url.origin}${home}`;
   } catch {
     return null;
   }

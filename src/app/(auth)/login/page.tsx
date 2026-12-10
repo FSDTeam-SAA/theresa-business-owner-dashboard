@@ -8,12 +8,16 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+  searchParams: Promise<{
+    callbackUrl?: string | string[];
+    verified?: string | string[];
+  }>;
 }) {
-  const { callbackUrl } = await searchParams;
+  const { callbackUrl, verified } = await searchParams;
   return (
     <LoginForm
       callbackUrl={typeof callbackUrl === "string" ? callbackUrl : undefined}
+      verified={verified === "1"}
     />
   );
 }

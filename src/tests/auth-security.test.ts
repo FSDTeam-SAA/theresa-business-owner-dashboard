@@ -14,7 +14,7 @@ const token = {
   name: "User",
   email: "user@example.com",
   image: "",
-  role: "USER",
+  role: "business",
   accessToken: "access-token",
   accessTokenExpires: Date.now() + 3600000,
 } satisfies JWT;
@@ -178,4 +178,71 @@ test("login works when the API redacts the email from the response", async () =>
     email: credentials.email,
     role: "business",
   });
+});
+
+test("login captures the refresh cookie server-side for silent refresh", async () => {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  headers.append(
+    "Set-Cookie",
+    "refreshToken=refresh-abc; Path=/; HttpOnly; SameSite=Lax",
+  );
+  jest.mocked(fetch).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: {
+          user: { _id: "user-1", role: "business" },
+          accessToken: "access-token",
+        },
+      }),
+      { headers },
+    ),
+  );
+  const user = await authorize(credentials, request);
+  expect(user).toMatchObject({ refreshToken: "refresh-abc" });
+  // The refresh token lives in the encrypted JWT, never in the client session.
+  const signedIn = await jwt({ token: {}, user } as unknown as Parameters<
+    typeof jwt
+  >[0]);
+  expect(signedIn).toHaveProperty("refreshToken", "refresh-abc");
+  const exposed = await session({
+    token: signedIn,
+    session: { user: {}, expires: "2099-01-01" },
+  } as unknown as Parameters<typeof session>[0]);
+  expect(JSON.stringify(exposed)).not.toContain("refresh-abc");
+});
+
+test("an unverified email is reported distinctly so the form can route to verification", async () => {
+  jest.mocked(fetch).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        success: false,
+        message: "Verify your email before signing in",
+        code: "EMAIL_NOT_VERIFIED",
+      }),
+      { status: 403 },
+    ),
+  );
+  await expect(authorize(credentials, request)).rejects.toThrow(
+    "EMAIL_NOT_VERIFIED",
+  );
+});
+
+test("an expiring session is refreshed with the stored refresh token", async () => {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const fresh = `h.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.s`;
+  jest
+    .mocked(fetch)
+    .mockResolvedValue(
+      new Response(JSON.stringify({ data: { accessToken: fresh } })),
+    );
+  const result = await jwt({
+    token: { ...token, accessTokenExpires: 0, refreshToken: "refresh-abc" },
+  } as Parameters<typeof jwt>[0]);
+  expect(fetch).toHaveBeenCalledWith(
+    "https://api.example.com/api/v1/auth/refresh",
+    expect.objectContaining({
+      headers: { Cookie: "refreshToken=refresh-abc" },
+    }),
+  );
+  expect(result).toMatchObject({ accessToken: fresh, error: undefined });
 });

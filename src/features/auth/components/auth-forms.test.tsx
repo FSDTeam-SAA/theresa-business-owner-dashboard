@@ -172,3 +172,123 @@ it("rejects mismatched passwords without reporting a successful change", async (
   ).toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
 });
+
+
+describe("email verification after sign-up (proposal addendum 03)", () => {
+  const verifiedJson = {
+    ok: true,
+    status: 200,
+    json: async () => ({ success: true, data: {} }),
+  };
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_API_URL = "http://localhost:5001/api/v1";
+  });
+
+  it("routes an unverified login to the code screen instead of failing", async () => {
+    jest.mocked(signIn).mockResolvedValue({
+      error: "EMAIL_NOT_VERIFIED",
+      status: 401,
+      ok: false,
+      url: null,
+    });
+    render(<LoginForm />);
+    fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Log In" }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/verify-email?mode=signup"),
+    );
+    expect(sessionStorage.getItem("email-verification")).toBe(
+      "hello@example.com",
+    );
+    // The password is never written to browser storage.
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain(
+      "test-password",
+    );
+  });
+
+  it("confirms the registration code with /auth/verify-email, not the reset endpoint", async () => {
+    sessionStorage.setItem("email-verification", "hello@example.com");
+    global.fetch = jest.fn().mockResolvedValue(verifiedJson);
+    render(<VerifyEmailForm mode="signup" />);
+    fireEvent.change(screen.getByLabelText("Verification code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/login?verified=1"),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:5001/api/v1/auth/verify-email",
+      expect.objectContaining({
+        body: JSON.stringify({ email: "hello@example.com", otp: "123456" }),
+      }),
+    );
+    expect(sessionStorage.getItem("email-verification")).toBeNull();
+  });
+
+  it("finishes the interrupted sign-in after verification", async () => {
+    jest
+      .mocked(signIn)
+      .mockResolvedValueOnce({
+        error: "EMAIL_NOT_VERIFIED",
+        status: 401,
+        ok: false,
+        url: null,
+      })
+      .mockResolvedValueOnce({ error: null, status: 200, ok: true, url: null });
+    const first = render(<LoginForm />);
+    fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Log In" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    first.unmount();
+
+    render(<LoginForm verified />);
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
+    expect(signIn).toHaveBeenLastCalledWith("credentials", {
+      email: "hello@example.com",
+      password: "test-password",
+      redirect: false,
+    });
+    expect(screen.getByLabelText("Email Address")).toHaveValue(
+      "hello@example.com",
+    );
+  });
+
+  it("sends a new account to verification when the backend requires it", async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ success: true, data: { _id: "u1" } }),
+    });
+    jest.mocked(signIn).mockResolvedValue({
+      error: "EMAIL_NOT_VERIFIED",
+      status: 401,
+      ok: false,
+      url: null,
+    });
+    render(<SignupForm defaultAccountType="bookkeeper" />);
+    fireEvent.change(screen.getByLabelText("First Name"), {
+      target: { value: "Sarah" },
+    });
+    fireEvent.change(screen.getByLabelText("Last Name"), {
+      target: { value: "Chen" },
+    });
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "sarah@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password", { exact: true }), {
+      target: { value: "secret-pass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign Up" }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/verify-email?mode=signup"),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:5001/api/v1/auth/register",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(sessionStorage.getItem("email-verification")).toBe(
+      "sarah@example.com",
+    );
+  });
+});

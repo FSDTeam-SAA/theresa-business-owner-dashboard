@@ -2,7 +2,6 @@
 import { getApiUrl } from "@/lib/api-url";
 import { api } from "@/lib/api";
 import { getSession } from "next-auth/react";
-import { refreshAccessToken } from "@/features/auth/api/refresh-token.api";
 
 jest.mock("next-auth/react", () => ({
   getSession: jest.fn(),
@@ -50,32 +49,3 @@ test.each(["https://attacker.example/steal", "//attacker.example/steal"])(
     expect(getSession).not.toHaveBeenCalled();
   },
 );
-
-test("refresh rejects malformed responses without calling the browser session", async () => {
-  jest
-    .mocked(fetch)
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({ status: true, data: { accessToken: 123 } }),
-      ),
-    );
-  await expect(refreshAccessToken("refresh-token")).rejects.toThrow();
-  expect(getSession).not.toHaveBeenCalled();
-});
-
-test("refresh validates rotated tokens and forbids redirects", async () => {
-  const data = {
-    status: true,
-    data: { accessToken: "new-access", refreshToken: "new-refresh" },
-  };
-  jest.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(data)));
-  await expect(refreshAccessToken("old-refresh")).resolves.toEqual(data);
-  expect(fetch).toHaveBeenCalledWith(
-    "https://api.example.com/api/v1/auth/refresh-access-token",
-    expect.objectContaining({
-      redirect: "error",
-      cache: "no-store",
-      signal: expect.any(AbortSignal),
-    }),
-  );
-});

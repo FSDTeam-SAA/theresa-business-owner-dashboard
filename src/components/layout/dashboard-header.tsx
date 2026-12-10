@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { useCurrentUser } from "@/features/account/api";
 import { fullName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,9 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const { data: session } = useSession();
   const { data: user } = useCurrentUser();
-  const name = user ? fullName(user, session?.user?.name) : (session?.user?.name ?? "");
+  const name = user
+    ? fullName(user, session?.user?.name)
+    : (session?.user?.name ?? "");
 
   return (
     <header
@@ -71,18 +74,21 @@ export function DashboardHeader({
             </p>
           ) : null}
         </div>
-        <Link
-          href="/dashboard/settings"
-          aria-label="Account settings"
-          className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none"
-        >
-          <UserAvatar
-            name={name || "Account"}
-            src={user?.profilePicture ?? session?.user?.image}
-            size={70}
-            className="size-[56px]! sm:size-[70px]!"
-          />
-        </Link>
+        <div className="flex shrink-0 items-center gap-4">
+          <NotificationBell />
+          <Link
+            href="/dashboard/settings"
+            aria-label="Account settings"
+            className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:outline-none"
+          >
+            <UserAvatar
+              name={name || "Account"}
+              src={user?.profilePicture ?? session?.user?.image}
+              size={70}
+              className="size-[56px]! sm:size-[70px]!"
+            />
+          </Link>
+        </div>
       </div>
     </header>
   );

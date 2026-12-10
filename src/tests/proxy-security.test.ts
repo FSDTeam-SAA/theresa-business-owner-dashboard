@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import type { Role } from "@/types/next-auth";
 import { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { proxy } from "@/proxy";
@@ -9,7 +10,7 @@ const token = {
   name: "User",
   email: "user@example.com",
   image: "",
-  role: "USER",
+  role: "user" as unknown as Role,
   accessToken: "access-token",
   refreshToken: "refresh-token",
   accessTokenExpires: Date.now() + 3600000,
@@ -41,7 +42,7 @@ test("guests cannot access dashboard pages", async () => {
 test("a failed session refresh cannot authorize dashboard access", async () => {
   mockedGetToken.mockResolvedValue({
     ...token,
-    role: "BUSINESS",
+    role: "business",
     error: "RefreshAccessTokenError",
   });
   const response = await proxy(
@@ -51,7 +52,10 @@ test("a failed session refresh cannot authorize dashboard access", async () => {
 });
 
 test("regular users cannot access dashboard pages", async () => {
-  mockedGetToken.mockResolvedValue({ ...token, role: "USER" });
+  mockedGetToken.mockResolvedValue({
+    ...token,
+    role: "user" as unknown as Role,
+  });
   const response = await proxy(
     new NextRequest("https://app.example.com/dashboard/settings"),
   );
@@ -62,7 +66,7 @@ test("regular users cannot access dashboard pages", async () => {
 });
 
 test("admins and bookkeepers are sent back to login", async () => {
-  for (const role of ["ADMIN", "BOOKKEEPER"]) {
+  for (const role of ["admin", "bookkeeper"] as const) {
     mockedGetToken.mockResolvedValue({ ...token, role });
     const response = await proxy(
       new NextRequest("https://app.example.com/dashboard/settings"),
@@ -74,7 +78,7 @@ test("admins and bookkeepers are sent back to login", async () => {
 });
 
 test("business owners can access the dashboard and onboarding application", async () => {
-  mockedGetToken.mockResolvedValue({ ...token, role: "BUSINESS" });
+  mockedGetToken.mockResolvedValue({ ...token, role: "business" });
   for (const path of ["/dashboard", "/dashboard/matches", "/apply"]) {
     const response = await proxy(
       new NextRequest(`https://app.example.com${path}`),

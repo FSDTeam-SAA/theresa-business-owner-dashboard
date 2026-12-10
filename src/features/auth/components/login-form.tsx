@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -10,6 +10,13 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { AuthField, AuthHeading, FormErrors, FormNotice } from "./auth-fields";
 import styles from "../auth.module.css";
+import { getDashboardUrl } from "@/lib/dashboard-url";
+import {
+  EMAIL_NOT_VERIFIED,
+  holdCredentials,
+  takeHeldCredentials,
+  writeVerificationEmail,
+} from "../api/auth.api";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
@@ -18,7 +25,14 @@ const loginSchema = z.object({
 });
 const rememberedEmailKey = "owner-remembered-email";
 
-export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
+export function LoginForm({
+  callbackUrl,
+  verified = false,
+}: {
+  callbackUrl?: string;
+  /** Set after email verification; signs in with credentials held in memory. */
+  verified?: boolean;
+}) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const {
@@ -44,6 +58,30 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
     }
   }, [setValue]);
 
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!verified || resumed.current) return;
+    resumed.current = true;
+    setMessage("Email verified. You can log in now.");
+    const held = takeHeldCredentials();
+    if (!held) return;
+    setValue("email", held.email);
+    setValue("password", held.password);
+    // Finish the sign-in the user started before verifying. A role this app
+    // doesn't serve (e.g. a business signing up here) continues in its own app.
+    void submit({
+      email: held.email,
+      password: held.password,
+      remember: false,
+    }).then((accepted) => {
+      const roleApp =
+        accepted === false && held.role && getDashboardUrl(held.role);
+      if (roleApp) window.location.assign(roleApp);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once after verification
+  }, [verified, setValue]);
+
+  /** Resolves `false` when the credentials were not accepted. */
   async function submit(values: z.infer<typeof loginSchema>) {
     setMessage("");
     try {
@@ -52,11 +90,18 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
         password: values.password,
         redirect: false,
       });
+      if (result?.error === EMAIL_NOT_VERIFIED) {
+        // Verify first, then come back here and finish signing in.
+        writeVerificationEmail(values.email);
+        holdCredentials(values.email, values.password);
+        router.push("/verify-email?mode=signup");
+        return;
+      }
       if (!result?.ok || result.error) {
         setMessage(
           "Unable to log in. Check your email and password and try again.",
         );
-        return;
+        return false;
       }
       try {
         if (values.remember)

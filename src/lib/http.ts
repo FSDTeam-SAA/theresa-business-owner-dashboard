@@ -81,8 +81,7 @@ export function getErrorMessage(
   if (isAxiosError(error)) {
     if (!error.response) return "Unable to connect. Please try again.";
     const body = error.response.data as
-      | { message?: unknown; errorSources?: { message?: unknown }[] }
-      | undefined;
+      { message?: unknown; errorSources?: { message?: unknown }[] } | undefined;
     const detail = body?.errorSources?.find(
       (source) => typeof source.message === "string" && source.message,
     )?.message;
@@ -97,4 +96,68 @@ export function getErrorMessage(
 
 export function getErrorStatus(error: unknown) {
   return isAxiosError(error) ? error.response?.status : undefined;
+}
+
+/** AI endpoints (CV generate/refine, assessment submit) take up to ~45 s server-side. */
+export const AI_REQUEST_TIMEOUT_MS = 60_000;
+
+/** Stable backend error code (e.g. EMAIL_NOT_VERIFIED, RECAPTCHA_FAILED), if any. */
+export function getErrorCode(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Maps backend validation errors (`errorSources[].path`) onto form fields.
+ * Returns true when at least one field error was set, so callers can skip a
+ * generic toast. Only paths listed in `fields` are applied.
+ */
+export function applyServerErrors<F extends string>(
+  error: unknown,
+  setError: (field: F, error: { type: string; message: string }) => void,
+  fields: readonly F[],
+): boolean {
+  if (!isAxiosError(error)) return false;
+  const sources = (
+    error.response?.data as
+      { errorSources?: { path?: unknown; message?: unknown }[] } | undefined
+  )?.errorSources;
+  let applied = false;
+  for (const source of sources ?? []) {
+    const field = fields.find((name) => name === source.path);
+    if (field && typeof source.message === "string" && source.message) {
+      setError(field, { type: "server", message: source.message });
+      applied = true;
+    }
+  }
+  return applied;
+}
+
+/**
+ * Builds multipart bodies the way the API expects: arrays/objects as JSON
+ * strings, files appended under their field name (repeat for multiple files,
+ * in the same order as the matching JSON array).
+ */
+export function toFormData(
+  fields: Record<string, unknown>,
+  files: Record<string, File | Blob | (File | Blob)[] | null | undefined> = {},
+): FormData {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null) continue;
+    form.append(
+      key,
+      typeof value === "object" && !(value instanceof Date)
+        ? JSON.stringify(value)
+        : value instanceof Date
+          ? value.toISOString()
+          : String(value),
+    );
+  }
+  for (const [key, value] of Object.entries(files)) {
+    for (const file of Array.isArray(value) ? value : value ? [value] : [])
+      form.append(key, file);
+  }
+  return form;
 }

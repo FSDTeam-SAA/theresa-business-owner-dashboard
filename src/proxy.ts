@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { SESSION_COOKIE } from "@/lib/auth-cookies";
+import { recaptchaCspSources } from "@/lib/recaptcha";
 
 // Roles allowed into the business owner dashboard and onboarding application.
 // Keep in sync with the role names issued by the backend.
@@ -20,16 +21,18 @@ export async function proxy(request: NextRequest) {
   const apiOrigin = process.env.NEXT_PUBLIC_API_URL
     ? new URL(process.env.NEXT_PUBLIC_API_URL).origin
     : "";
+  const recaptcha = recaptchaCspSources();
   const csp = [
     "default-src 'self'",
     // Stripe.js must load from js.stripe.com for PCI-compliant card entry.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
     // Radix and motion components use inline style attributes.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://img.freepik.com https://res.cloudinary.com https://api.dicebear.com",
+    `img-src 'self' data: blob: https://img.freepik.com https://res.cloudinary.com https://api.dicebear.com${recaptcha.img ? ` ${recaptcha.img}` : ""}`,
     "font-src 'self'",
     `connect-src 'self' ${apiOrigin} https://api.stripe.com${isDev ? " ws: wss:" : ""}`,
-    "frame-src https://js.stripe.com https://hooks.stripe.com",
+    // One frame-src only (browsers ignore duplicates): Stripe + reCAPTCHA iframes.
+    `frame-src https://js.stripe.com https://hooks.stripe.com${recaptcha.frame ? ` ${recaptcha.frame}` : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

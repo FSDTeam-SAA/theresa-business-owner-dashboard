@@ -18,4 +18,7 @@ export const queryKeys = {
   inbox: ["messages", "inbox"] as const,
   thread: (id: string) => ["messages", "thread", id] as const,
   supportThread: ["messages", "support"] as const,
+  notificationsAll: ["notifications"] as const,
+  notifications: ["notifications", "list"] as const,
+  notificationsUnread: ["notifications", "unread"] as const,
 };
