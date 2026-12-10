@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="30.4338" height="28.9443" viewBox="0 0 30.4338 28.9443" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_0_4" fill="white">
+<path d="M15.2169 0L18.8091 11.0557H30.4338L21.0292 17.8885L24.6215 28.9443L15.2169 22.1115L5.81234 28.9443L9.40456 17.8885L0 11.0557H11.6247L15.2169 0Z"/>
+</mask>
+<path id="Star 5" d="M15.2169 0L18.8091 11.0557H30.4338L21.0292 17.8885L24.6215 28.9443L15.2169 22.1115L5.81234 28.9443L9.40456 17.8885L0 11.0557H11.6247L15.2169 0Z" stroke-width="1.2" stroke="#F59E0B" mask="url(#stroke0_0_4)"/>
+</svg>
