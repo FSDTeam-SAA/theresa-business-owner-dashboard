@@ -28,7 +28,6 @@ export function UserAvatar({
           src={src}
           alt={`${name}'s photo`}
           fill
-          unoptimized
           sizes={`${size}px`}
           className="object-cover"
         />
