@@ -1,6 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { SESSION_COOKIE } from "@/lib/auth-cookies";
+
+// Roles allowed into the business owner dashboard and onboarding application.
+// Keep in sync with the role names issued by the backend.
+const DASHBOARD_ROLES = new Set(["BUSINESS"]);
+const PROTECTED_PREFIXES = ["/dashboard", "/apply"];
+
+function isProtectedPath(pathname: string) {
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -10,12 +22,14 @@ export async function proxy(request: NextRequest) {
     : "";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    // Stripe.js must load from js.stripe.com for PCI-compliant card entry.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
     // Radix and motion components use inline style attributes.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://img.freepik.com https://res.cloudinary.com https://api.dicebear.com",
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin}${isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self' ${apiOrigin} https://api.stripe.com${isDev ? " ws: wss:" : ""}`,
+    "frame-src https://js.stripe.com https://hooks.stripe.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -28,15 +42,18 @@ export async function proxy(request: NextRequest) {
 
   let response: NextResponse;
   const { pathname } = request.nextUrl;
-  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
-    const token = await getToken({ req: request });
+  if (isProtectedPath(pathname)) {
+    const token = await getToken({ req: request, cookieName: SESSION_COOKIE });
     if (!token || token.error === "RefreshAccessTokenError") {
       const callbackUrl = encodeURIComponent(pathname);
       response = NextResponse.redirect(
         new URL(`/login?callbackUrl=${callbackUrl}`, request.url),
       );
-    } else if (token.role?.toUpperCase() !== "ADMIN") {
-      response = NextResponse.redirect(new URL("/", request.url));
+    } else if (!DASHBOARD_ROLES.has(token.role?.toUpperCase() ?? "")) {
+      // "/" redirects back into /dashboard, so send wrong roles to login instead.
+      response = NextResponse.redirect(
+        new URL("/login?error=AccessDenied", request.url),
+      );
     } else {
       response = NextResponse.next({ request: { headers: requestHeaders } });
     }

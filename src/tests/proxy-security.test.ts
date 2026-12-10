@@ -41,7 +41,7 @@ test("guests cannot access dashboard pages", async () => {
 test("a failed session refresh cannot authorize dashboard access", async () => {
   mockedGetToken.mockResolvedValue({
     ...token,
-    role: "ADMIN",
+    role: "BUSINESS",
     error: "RefreshAccessTokenError",
   });
   const response = await proxy(
@@ -55,13 +55,40 @@ test("regular users cannot access dashboard pages", async () => {
   const response = await proxy(
     new NextRequest("https://app.example.com/dashboard/settings"),
   );
-  expect(response.headers.get("location")).toBe("https://app.example.com/");
+  // Must not redirect to "/" (which bounces back to /dashboard and loops).
+  expect(response.headers.get("location")).toBe(
+    "https://app.example.com/login?error=AccessDenied",
+  );
 });
 
-test("admins retain dashboard access", async () => {
-  mockedGetToken.mockResolvedValue({ ...token, role: "ADMIN" });
+test("admins and bookkeepers are sent back to login", async () => {
+  for (const role of ["ADMIN", "BOOKKEEPER"]) {
+    mockedGetToken.mockResolvedValue({ ...token, role });
+    const response = await proxy(
+      new NextRequest("https://app.example.com/dashboard/settings"),
+    );
+    expect(response.headers.get("location")).toBe(
+      "https://app.example.com/login?error=AccessDenied",
+    );
+  }
+});
+
+test("business owners can access the dashboard and onboarding application", async () => {
+  mockedGetToken.mockResolvedValue({ ...token, role: "BUSINESS" });
+  for (const path of ["/dashboard", "/dashboard/matches", "/apply"]) {
+    const response = await proxy(
+      new NextRequest(`https://app.example.com${path}`),
+    );
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  }
+});
+
+test("guests cannot open the onboarding application", async () => {
+  mockedGetToken.mockResolvedValue(null);
   const response = await proxy(
-    new NextRequest("https://app.example.com/dashboard/settings"),
+    new NextRequest("https://app.example.com/apply"),
   );
-  expect(response.headers.get("x-middleware-next")).toBe("1");
+  expect(response.headers.get("location")).toBe(
+    "https://app.example.com/login?callbackUrl=%2Fapply",
+  );
 });

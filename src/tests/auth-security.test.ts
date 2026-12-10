@@ -3,9 +3,6 @@ import NextAuth, { type NextAuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 
 jest.mock("next-auth", () => ({ __esModule: true, default: jest.fn() }));
-jest.mock("@/features/auth/api/refresh-token.api", () => ({
-  refreshAccessToken: jest.fn(),
-}));
 import "@/app/api/auth/[...nextauth]/route";
 
 const options = jest.mocked(NextAuth).mock
@@ -19,7 +16,6 @@ const token = {
   image: "",
   role: "USER",
   accessToken: "access-token",
-  refreshToken: "server-only-refresh",
   accessTokenExpires: Date.now() + 3600000,
 } satisfies JWT;
 
@@ -41,7 +37,7 @@ test("session responses never expose refresh tokens", async () => {
   expect(result).toHaveProperty("accessToken", token.accessToken);
 });
 
-test("failed refresh does not expose an expired access token", async () => {
+test("an ended session does not expose an expired access token", async () => {
   const result = await session({
     token: { ...token, error: "RefreshAccessTokenError" },
     session: { user: {}, expires: "2099-01-01" },
@@ -82,47 +78,104 @@ test("malformed backend login data fails closed", async () => {
   expect(await authorize(credentials, request)).toBeNull();
 });
 
-test("valid backend login data preserves the existing user contract", async () => {
+function backendJwt(expSeconds: number) {
+  const payload = Buffer.from(JSON.stringify({ exp: expSeconds })).toString(
+    "base64url",
+  );
+  return `header.${payload}.signature`;
+}
+
+test("valid backend login data maps the backend user contract", async () => {
+  const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
+  const accessToken = backendJwt(exp);
   jest.mocked(fetch).mockResolvedValue(
     new Response(
       JSON.stringify({
         data: {
           user: {
             _id: "user-1",
-            name: "User",
+            firstName: "Jane",
+            lastName: "Doe",
             email: "user@example.com",
-            role: "USER",
-            refreshToken: "refresh-token",
+            role: "business",
+          },
+          accessToken,
+        },
+      }),
+    ),
+  );
+  const user = await authorize(credentials, request);
+  expect(user).toEqual({
+    id: "user-1",
+    name: "Jane Doe",
+    email: "user@example.com",
+    image: "",
+    role: "business",
+    token: accessToken,
+  });
+  const signedIn = await jwt({ token: {}, user } as unknown as Parameters<
+    typeof jwt
+  >[0]);
+  expect(signedIn).toHaveProperty("accessTokenExpires", exp * 1000);
+});
+
+test("bookkeeper accounts cannot hold a business owner dashboard session", async () => {
+  jest.mocked(fetch).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: {
+          user: { _id: "u", email: "user@example.com", role: "bookkeeper" },
+          accessToken: "access-token",
+        },
+      }),
+    ),
+  );
+  expect(await authorize(credentials, request)).toBeNull();
+});
+
+test("unknown backend roles are rejected", async () => {
+  jest.mocked(fetch).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: {
+          user: { _id: "u", email: "user@example.com", role: "superuser" },
+          accessToken: "access-token",
+        },
+      }),
+    ),
+  );
+  expect(await authorize(credentials, request)).toBeNull();
+});
+
+test("an expired backend token ends the session without exposing it", async () => {
+  const result = await jwt({
+    token: { ...token, accessTokenExpires: 0 },
+  } as Parameters<typeof jwt>[0]);
+  expect(result).toHaveProperty("accessToken", "");
+  expect(result).toHaveProperty("error", "RefreshAccessTokenError");
+});
+
+test("login works when the API redacts the email from the response", async () => {
+  // Real backend shape: contact fields are stripped from login responses.
+  jest.mocked(fetch).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: {
+          user: {
+            _id: "user-1",
+            firstName: "Jane",
+            lastName: "Doe",
+            role: "business",
           },
           accessToken: "access-token",
         },
       }),
     ),
   );
-  expect(await authorize(credentials, request)).toEqual({
+  expect(await authorize(credentials, request)).toMatchObject({
     id: "user-1",
-    name: "User",
-    email: "user@example.com",
-    image: "",
-    role: "USER",
-    token: "access-token",
-    refreshToken: "refresh-token",
+    name: "Jane Doe",
+    email: credentials.email,
+    role: "business",
   });
-});
-
-test("a successful refresh clears a previous transient refresh error", async () => {
-  const { refreshAccessToken } =
-    await import("@/features/auth/api/refresh-token.api");
-  jest
-    .mocked(refreshAccessToken)
-    .mockResolvedValue({ status: true, data: { accessToken: "fresh-access" } });
-  const result = await jwt({
-    token: {
-      ...token,
-      accessTokenExpires: 0,
-      error: "RefreshAccessTokenError",
-    },
-  } as Parameters<typeof jwt>[0]);
-  expect(result).toHaveProperty("accessToken", "fresh-access");
-  expect(result.error).toBeUndefined();
 });
