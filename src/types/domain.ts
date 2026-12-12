@@ -157,6 +157,15 @@ export type EngagementStatus =
   | "completed"
   | "cancelled";
 
+export type Milestone = {
+  _id: Id;
+  title: string;
+  description?: string;
+  dueDate?: string;
+  status: "pending" | "in_progress" | "done";
+  completedAt?: string;
+};
+
 export type Engagement = {
   _id: Id;
   requestId?: Id;
@@ -172,7 +181,7 @@ export type Engagement = {
   platformFeeCents: number;
   currency: string;
   status: EngagementStatus;
-  paymentStatus: "unpaid" | "paid";
+  paymentStatus: "unpaid" | "paid" | "refunded";
   contactUnlocked?: boolean;
   bookkeeperSignature?: string;
   businessSignature?: string;
@@ -184,6 +193,7 @@ export type Engagement = {
   scopeSummary?: { title: string; status?: string }[];
   projectFiles?: { name: string; url: string }[];
   timeline?: { title: string; date?: string; completed?: boolean }[];
+  milestones?: Milestone[];
   declineReason?: string;
   createdAt: string;
   updatedAt?: string;

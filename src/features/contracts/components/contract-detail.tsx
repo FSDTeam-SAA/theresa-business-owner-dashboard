@@ -20,15 +20,18 @@ import {
   useDeclineEngagement,
   useEngagement,
 } from "../api";
-import {
-  canDecline,
-  contractHeaderBadge,
-  isHttpsUrl,
-} from "../utils";
+import { canDecline, contractHeaderBadge, isHttpsUrl } from "../utils";
+import { DeliverablesPanel } from "@/features/project/deliverables-panel";
+import { MilestonesPanel } from "@/features/project/milestones-panel";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SignContractDialog } from "./sign-contract-dialog";
 import { ContractHeaderBadge, ScopeStatusPill } from "./status-pills";
-import { ctaLink, dangerOutlineButton, outlineButton, pageBody } from "./styles";
+import {
+  ctaLink,
+  dangerOutlineButton,
+  outlineButton,
+  pageBody,
+} from "./styles";
 
 const ICONS = "/images/dashboard/contracts";
 const SUBTITLE = "Your active marketplace engagements and project workspaces.";
@@ -39,7 +42,10 @@ const cardTitle = "font-onest text-[24px] leading-[1.2] font-medium text-ink";
 const divider = "border-t border-[#f2f2f2]";
 const primaryAction =
   "inline-flex h-[50px] w-full items-center justify-center gap-1 rounded-[8px] bg-brand-900 px-4 py-2 font-onest text-[16px] leading-[1.2] font-normal text-mist transition-colors hover:bg-brand-800 focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 enabled:cursor-pointer sm:w-[324px]";
-const secondaryAction = cn(outlineButton, "h-[50px] w-full sm:w-[156px] sm:min-w-fit");
+const secondaryAction = cn(
+  outlineButton,
+  "h-[50px] w-full sm:w-[156px] sm:min-w-fit",
+);
 
 export function ContractDetail({ id }: { id: string }) {
   const { data, isPending, isError, error, refetch } = useEngagement(id);
@@ -49,7 +55,13 @@ export function ContractDetail({ id }: { id: string }) {
     const notFound = status === 400 || status === 403 || status === 404;
     return (
       <>
-        <DashboardHeader compact title="Contract" subtitle={SUBTITLE} back={BACK} titleClassName="font-medium" />
+        <DashboardHeader
+          compact
+          title="Contract"
+          subtitle={SUBTITLE}
+          back={BACK}
+          titleClassName="font-medium"
+        />
         <main className={pageBody}>
           {isPending ? (
             <LoadingRows rows={3} rowClassName="h-[240px]" />
@@ -64,7 +76,10 @@ export function ContractDetail({ id }: { id: string }) {
               }
             />
           ) : (
-            <ErrorState message={getErrorMessage(error)} onRetry={() => refetch()} />
+            <ErrorState
+              message={getErrorMessage(error)}
+              onRetry={() => refetch()}
+            />
           )}
         </main>
       </>
@@ -87,6 +102,15 @@ export function ContractDetail({ id }: { id: string }) {
             <DescriptionCard engagement={data} />
             <TermsCard engagement={data} />
             <FilesCard engagement={data} />
+            {data.status === "active" || data.status === "completed" ? (
+              <>
+                <MilestonesPanel engagement={data} />
+                <DeliverablesPanel
+                  engagementId={data._id}
+                  canUpload={data.status === "active"}
+                />
+              </>
+            ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-6">
             <InfoCard engagement={data} />
@@ -179,7 +203,11 @@ function FilesCard({ engagement }: { engagement: Engagement }) {
               )}
             >
               <span className="flex min-w-0 items-center gap-1">
-                <MaskIcon src={`${ICONS}/file.svg`} size={20} className="text-ink-400" />
+                <MaskIcon
+                  src={`${ICONS}/file.svg`}
+                  size={20}
+                  className="text-ink-400"
+                />
                 <span className="truncate font-onest text-[18px] leading-[1.2] font-normal text-ink-400">
                   {file.name || "File"}
                 </span>
@@ -191,7 +219,11 @@ function FilesCard({ engagement }: { engagement: Engagement }) {
                   rel="noopener noreferrer"
                   className="shrink-0 font-onest text-[12px] leading-[1.2] font-light text-muted-text underline-offset-2 hover:text-brand-900 hover:underline"
                 >
-                  Download<span className="sr-only"> {file.name} (opens in a new tab)</span>
+                  Download
+                  <span className="sr-only">
+                    {" "}
+                    {file.name} (opens in a new tab)
+                  </span>
                 </a>
               ) : (
                 <span className="shrink-0 font-onest text-[12px] font-light text-grey-200">
@@ -240,7 +272,10 @@ function InfoCard({ engagement }: { engagement: Engagement }) {
           value={formatCents(engagement.platformFeeCents, engagement.currency)}
         />
         <InfoRow label="Deadline" value={formatDate(engagement.deadline)} />
-        <InfoRow label="Status" value={contractHeaderBadge(engagement.status).label} />
+        <InfoRow
+          label="Status"
+          value={contractHeaderBadge(engagement.status).label}
+        />
         {engagement.status === "cancelled" && engagement.declineReason ? (
           <InfoRow label="Reason" value={engagement.declineReason} />
         ) : null}
@@ -267,19 +302,27 @@ function TimelineCard({ engagement }: { engagement: Engagement }) {
                   <MaskIcon
                     src={`${ICONS}/timeline-dot.svg`}
                     size={19}
-                    className={item.completed ? "text-brand-900" : "text-[#b5bec0]"}
+                    className={
+                      item.completed ? "text-brand-900" : "text-[#b5bec0]"
+                    }
                   />
                   {last ? null : (
                     <span className="-my-[5px] w-[3px] flex-1 bg-[#b5bec0]" />
                   )}
                 </span>
-                <div className={cn("flex min-w-0 flex-col gap-2", !last && "pb-3")}>
+                <div
+                  className={cn("flex min-w-0 flex-col gap-2", !last && "pb-3")}
+                >
                   <span className="font-onest text-[16px] leading-[1.2] font-light text-[#7d7d7d]">
-                    {item.date ? formatDate(item.date, "MMM d") : "Date to be set"}
+                    {item.date
+                      ? formatDate(item.date, "MMM d")
+                      : "Date to be set"}
                   </span>
                   <span className="font-onest text-[20px] leading-[1.2] font-normal break-words text-ink">
                     {item.title}
-                    {item.completed ? <span className="sr-only"> (completed)</span> : null}
+                    {item.completed ? (
+                      <span className="sr-only"> (completed)</span>
+                    ) : null}
                   </span>
                 </div>
               </li>
@@ -311,7 +354,11 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
   let primary: React.ReactNode = null;
   if (status === "bookkeeper_signed")
     primary = (
-      <button type="button" className={primaryAction} onClick={() => setSignOpen(true)}>
+      <button
+        type="button"
+        className={primaryAction}
+        onClick={() => setSignOpen(true)}
+      >
         {uploadIcon}
         Sign to Accept
       </button>
@@ -325,17 +372,27 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
     );
   else if (status === "awaiting_payment")
     primary = (
-      <Link href={`/dashboard/payments?engagement=${id}`} className={primaryAction}>
+      <Link
+        href={`/dashboard/payments?engagement=${id}`}
+        className={primaryAction}
+      >
         Pay Platform Fee
       </Link>
     );
   else if (status === "active")
     primary = (
       <>
-        <Link href={`/dashboard/messages?thread=${id}`} className={cn(secondaryAction, "sm:w-auto")}>
+        <Link
+          href={`/dashboard/messages?thread=${id}`}
+          className={cn(secondaryAction, "sm:w-auto")}
+        >
           Message Bookkeeper
         </Link>
-        <button type="button" className={primaryAction} onClick={() => setCompleteOpen(true)}>
+        <button
+          type="button"
+          className={primaryAction}
+          onClick={() => setCompleteOpen(true)}
+        >
           Mark as Completed
         </button>
       </>
@@ -363,7 +420,11 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
       {primary}
 
       {status === "bookkeeper_signed" ? (
-        <SignContractDialog engagement={engagement} open={signOpen} onOpenChange={setSignOpen} />
+        <SignContractDialog
+          engagement={engagement}
+          open={signOpen}
+          onOpenChange={setSignOpen}
+        />
       ) : null}
 
       <ConfirmDialog
@@ -389,7 +450,10 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
         }
       >
         <div className="flex flex-col gap-2">
-          <label htmlFor={reasonId} className="font-onest text-[14px] font-medium text-ink">
+          <label
+            htmlFor={reasonId}
+            className="font-onest text-[14px] font-medium text-ink"
+          >
             Reason <span className="font-light text-grey-200">(optional)</span>
           </label>
           <textarea

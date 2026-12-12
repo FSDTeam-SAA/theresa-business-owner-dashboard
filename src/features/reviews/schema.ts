@@ -11,7 +11,10 @@ export const reviewSchema = z.object({
     .string()
     .trim()
     .min(1, "Write a short comment about your experience.")
-    .max(COMMENT_MAX_LENGTH, `Keep your comment under ${COMMENT_MAX_LENGTH} characters.`),
+    .max(
+      COMMENT_MAX_LENGTH,
+      `Keep your comment under ${COMMENT_MAX_LENGTH} characters.`,
+    ),
 });
 
 export type ReviewFormValues = z.input<typeof reviewSchema>;

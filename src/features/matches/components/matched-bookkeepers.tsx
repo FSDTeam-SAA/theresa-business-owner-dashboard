@@ -26,6 +26,7 @@ import {
   pageBodyClass,
   panelClass,
 } from "./match-ui";
+import { SaveToShortlist } from "@/features/shortlist/save-button";
 import {
   RequestInterviewDialog,
   type RequestTarget,
@@ -93,6 +94,11 @@ function MatchCard({
               Request For Interview
             </button>
           )}
+          <SaveToShortlist
+            id={card.id}
+            name={card.name}
+            className={outlineButtonClass}
+          />
         </div>
       </div>
     </li>

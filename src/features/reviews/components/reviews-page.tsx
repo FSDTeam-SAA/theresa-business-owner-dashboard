@@ -13,6 +13,7 @@ import {
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { asRef, formatDate, fullName } from "@/lib/format";
 import { getErrorMessage } from "@/lib/http";
+import { ReviewCheckins } from "./checkins";
 import { cn } from "@/lib/utils";
 import type { Engagement } from "@/types/domain";
 import {
@@ -160,7 +161,10 @@ export function ReviewsPage() {
             <caption className="sr-only">Completed contracts to review</caption>
             <thead>
               <tr className="bg-brand-50">
-                <th scope="col" className={cn(headCell, "rounded-tl-[12px] text-left")}>
+                <th
+                  scope="col"
+                  className={cn(headCell, "rounded-tl-[12px] text-left")}
+                >
                   Name
                 </th>
                 <th scope="col" className={cn(headCell, "text-center")}>
@@ -177,7 +181,10 @@ export function ReviewsPage() {
                 </th>
                 <th
                   scope="col"
-                  className={cn(headCell, "w-[255px] rounded-tr-[12px] text-center")}
+                  className={cn(
+                    headCell,
+                    "w-[255px] rounded-tr-[12px] text-center",
+                  )}
                 >
                   Action
                 </th>
@@ -205,12 +212,21 @@ export function ReviewsPage() {
                   <td className={cn(bodyCell, "text-center")}>
                     <span
                       title={row.project}
-                      className={cn(mutedText, "mx-auto block max-w-[240px] truncate")}
+                      className={cn(
+                        mutedText,
+                        "mx-auto block max-w-[240px] truncate",
+                      )}
                     >
                       {row.project}
                     </span>
                   </td>
-                  <td className={cn(bodyCell, mutedText, "text-center whitespace-nowrap")}>
+                  <td
+                    className={cn(
+                      bodyCell,
+                      mutedText,
+                      "text-center whitespace-nowrap",
+                    )}
+                  >
                     {row.completed}
                   </td>
                   <td className={cn(bodyCell, "text-center")}>
@@ -242,13 +258,17 @@ export function ReviewsPage() {
                   <span className="truncate font-onest text-[16px] leading-[1.2] text-[#102a2b]">
                     {row.name}
                   </span>
-                  <span className={cn(mutedText, "text-[14px]")}>Bookkeeper</span>
+                  <span className={cn(mutedText, "text-[14px]")}>
+                    Bookkeeper
+                  </span>
                 </div>
                 <StatusPill />
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-onest text-[14px] leading-[1.3]">
                 <dt className="text-ink">Project</dt>
-                <dd className="truncate font-light text-muted-text">{row.project}</dd>
+                <dd className="truncate font-light text-muted-text">
+                  {row.project}
+                </dd>
                 <dt className="text-ink">Completed</dt>
                 <dd className="font-light text-muted-text">{row.completed}</dd>
               </dl>
@@ -263,7 +283,12 @@ export function ReviewsPage() {
 
         {total > REVIEWS_PAGE_SIZE ? (
           <Pagination
-            meta={{ page: current, limit: REVIEWS_PAGE_SIZE, total, totalPages }}
+            meta={{
+              page: current,
+              limit: REVIEWS_PAGE_SIZE,
+              total,
+              totalPages,
+            }}
             onPageChange={setPage}
           />
         ) : null}
@@ -274,6 +299,7 @@ export function ReviewsPage() {
     <>
       <DashboardHeader {...REVIEWS_HEADER} compact />
       <div className="mx-auto flex w-full max-w-[1534px] flex-col gap-6 px-4 py-[22px] sm:px-6">
+        <ReviewCheckins />
         <RatingSummaryCard />
         {body}
       </div>

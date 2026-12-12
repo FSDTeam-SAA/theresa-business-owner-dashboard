@@ -22,7 +22,11 @@ function axiosError(status: number, message: string) {
   });
 }
 
-function engagement(id: string, status: Engagement["status"], completedAt?: string) {
+function engagement(
+  id: string,
+  status: Engagement["status"],
+  completedAt?: string,
+) {
   return {
     _id: id,
     status,
@@ -47,7 +51,10 @@ describe("reviewed engagements store", () => {
     markEngagementReviewed("e1");
     markEngagementReviewed("e2");
     window.removeEventListener("owner-reviewed-engagements-change", listener);
-    expect(JSON.parse(localStorage.getItem(REVIEWED_STORAGE_KEY)!)).toEqual(["e1", "e2"]);
+    expect(JSON.parse(localStorage.getItem(REVIEWED_STORAGE_KEY)!)).toEqual([
+      "e1",
+      "e2",
+    ]);
     expect(readReviewedRaw()).toContain("e2");
     expect(listener).toHaveBeenCalledTimes(2);
   });
@@ -67,17 +74,33 @@ describe("completedEngagements", () => {
 
 describe("isAlreadyReviewedError", () => {
   it("only treats the duplicate-review 409 as reviewed", () => {
-    expect(isAlreadyReviewedError(axiosError(409, "You already reviewed this engagement"))).toBe(true);
-    expect(isAlreadyReviewedError(axiosError(409, "Complete the engagement before reviewing"))).toBe(false);
-    expect(isAlreadyReviewedError(axiosError(400, "already reviewed"))).toBe(false);
+    expect(
+      isAlreadyReviewedError(
+        axiosError(409, "You already reviewed this engagement"),
+      ),
+    ).toBe(true);
+    expect(
+      isAlreadyReviewedError(
+        axiosError(409, "Complete the engagement before reviewing"),
+      ),
+    ).toBe(false);
+    expect(isAlreadyReviewedError(axiosError(400, "already reviewed"))).toBe(
+      false,
+    );
   });
 });
 
 describe("reviewSchema", () => {
   it("requires a 1–5 rating and a trimmed comment", () => {
-    expect(reviewSchema.safeParse({ rating: 0, comment: "Great" }).success).toBe(false);
-    expect(reviewSchema.safeParse({ rating: 5, comment: "   " }).success).toBe(false);
-    expect(reviewSchema.parse({ rating: 4, comment: "  Great work  " })).toEqual({
+    expect(
+      reviewSchema.safeParse({ rating: 0, comment: "Great" }).success,
+    ).toBe(false);
+    expect(reviewSchema.safeParse({ rating: 5, comment: "   " }).success).toBe(
+      false,
+    );
+    expect(
+      reviewSchema.parse({ rating: 4, comment: "  Great work  " }),
+    ).toEqual({
       rating: 4,
       comment: "Great work",
     });

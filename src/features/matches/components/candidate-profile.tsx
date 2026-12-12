@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveToShortlist } from "@/features/shortlist/save-button";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -209,6 +210,11 @@ function ProfileCard({
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
           {action}
+          <SaveToShortlist
+            id={bookkeeper._id}
+            name={name}
+            className={outlineButtonClass}
+          />
           {!engagementId ? (
             <p
               id="candidate-message-help"

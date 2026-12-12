@@ -17,7 +17,9 @@ export function parseReviewedIds(raw: string | null | undefined): Set<string> {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((value): value is string => typeof value === "string" && !!value),
+      parsed.filter(
+        (value): value is string => typeof value === "string" && !!value,
+      ),
     );
   } catch {
     return new Set();

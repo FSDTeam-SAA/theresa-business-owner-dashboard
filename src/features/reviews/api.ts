@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useMemo, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
-import { getData, getErrorStatus, sendData, type ApiEnvelope } from "@/lib/http";
+import {
+  getData,
+  getErrorStatus,
+  sendData,
+  type ApiEnvelope,
+} from "@/lib/http";
 import { queryKeys } from "@/lib/query-keys";
 import type { Engagement, Review, ReviewSummary } from "@/types/domain";
 import { parseReviewedIds, readReviewedRaw, subscribeReviewed } from "./utils";
@@ -53,9 +58,8 @@ export function useMyRatingSummary() {
   return useQuery({
     queryKey: myReviewsKey,
     queryFn: async (): Promise<ReviewSummary> => {
-      const { data } = await api.get<ApiEnvelope<Review[], ReviewSummary>>(
-        "/reviews/me",
-      );
+      const { data } =
+        await api.get<ApiEnvelope<Review[], ReviewSummary>>("/reviews/me");
       return {
         averageRating: Number(data.meta?.averageRating ?? 0),
         totalReviews: Number(data.meta?.totalReviews ?? data.data?.length ?? 0),
@@ -84,6 +88,46 @@ export function useCreateReview() {
 
 /** Engagement ids this browser has already reviewed (localStorage-backed). */
 export function useReviewedEngagements() {
-  const raw = useSyncExternalStore(subscribeReviewed, readReviewedRaw, () => "");
+  const raw = useSyncExternalStore(
+    subscribeReviewed,
+    readReviewedRaw,
+    () => "",
+  );
   return useMemo(() => parseReviewedIds(raw), [raw]);
+}
+
+export type ReviewCycle = "30_day" | "90_day" | "final";
+export type DueReview = {
+  engagementId: string;
+  projectTitle?: string;
+  cycle: ReviewCycle;
+};
+export type CheckinInput = {
+  engagementId: string;
+  cycle: ReviewCycle;
+  rating: number;
+  comment: string;
+  ratings?: Partial<
+    Record<"communication" | "accuracy" | "timeliness" | "expertise", number>
+  >;
+};
+
+/** 30-day / 90-day check-ins (and a pending final review) the API says I can submit now. */
+export function useDueReviews() {
+  const enabled = useAuthed();
+  return useQuery({
+    queryKey: ["reviews", "due"] as const,
+    queryFn: () => getData<DueReview[]>("/reviews/due"),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useSubmitCheckin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CheckinInput) =>
+      sendData<Review>("post", "/reviews", input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reviews"] }),
+  });
 }

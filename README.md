@@ -91,6 +91,11 @@ development when SMTP is not configured), then complete the application at
 | `/dashboard/messages?thread=`       | Messages                                   | `GET /engagement/messages/inbox`, `GET /engagement/inbox/me`, `GET/POST /engagement/:id/messages`, `PATCH /engagement/:id/messages/read`, `GET/POST /engagement/support/messages` |
 | `/dashboard/reviews`                | Reviews                                    | `GET /engagement` (completed), `GET /reviews/me`                                                                                                                                  |
 | `/dashboard/reviews/[engagementId]` | Review form                                | `GET /engagement/:id`, `POST /reviews`                                                                                                                                            |
+| `/dashboard/contracts/[id]` (active/completed) | Project workspace: milestones + shared files | `PATCH/POST/DELETE /engagement/:id/milestones`, `GET/POST /documents?engagementId=` |
+| `/dashboard/reviews` (check-ins) | 30-day / 90-day check-in reviews with per-dimension ratings | `GET /reviews/due`, `POST /reviews` `{ cycle, ratings }` |
+| `/dashboard/shortlist` | Saved bookkeepers + side-by-side comparison (up to 3) | `GET/POST/DELETE /shortlist/:bookkeeperId`, `GET /bookkeeper/:id` |
+| `/dashboard/documents` | Document vault | `GET/POST /documents`, `POST /documents/:id/versions`, `GET /documents/:id/download`, `DELETE /documents/:id` |
+| `/dashboard/disputes` | Report a project problem and follow it | `POST /disputes`, `GET /disputes/me`, `GET /disputes/:id`, `POST /disputes/:id/messages` |
 | `/dashboard/settings?tab=`          | Settings (Profile / Password)              | `GET/PATCH /businesswoner/profile/me`, `GET/PUT /user/profile` (multipart logo), `POST /auth/change-password`                                                                     |
 
 Hiring features need an **approved** application: the API answers 403 on
@@ -108,7 +113,8 @@ details. Reviews unlock once the engagement is completed.
 - Logo uploads and other files need the API's S3 settings (`AWS_BUCKET_NAME` and the related variables).
 - Payments need `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` on the API and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` here. Without them the Payments page explains that online payments aren't configured.
 - Messaging has no websocket API, so open threads poll every 5 seconds and the inbox every 15.
-- There is no "reviews I wrote" endpoint, so this browser remembers which reviews were submitted (localStorage).
+- There is no "reviews I wrote" endpoint for the final review, so this browser remembers which final reviews were submitted (localStorage). Check-ins use `GET /reviews/due`, which is authoritative.
+- Subscription plan checkout (`GET /subscribe`, `POST /payment/:subscribeId`) has no screen yet; the platform fee per contract is the main payment flow.
 
 ---
 
