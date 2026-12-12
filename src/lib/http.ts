@@ -94,6 +94,19 @@ export function getErrorMessage(
   return fallback;
 }
 
+/** The first `errorSources[].message` (e.g. an external service's own reason). */
+export function getErrorDetail(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const sources = (
+    error.response?.data as
+      { errorSources?: { message?: unknown }[] } | undefined
+  )?.errorSources;
+  const first = sources?.find(
+    (s) => typeof s.message === "string" && s.message,
+  );
+  return typeof first?.message === "string" ? first.message : undefined;
+}
+
 export function getErrorStatus(error: unknown) {
   return isAxiosError(error) ? error.response?.status : undefined;
 }
