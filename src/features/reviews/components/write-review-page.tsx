@@ -15,7 +15,11 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { asRef, fullName } from "@/lib/format";
 import { getErrorMessage, getErrorStatus } from "@/lib/http";
 import { cn } from "@/lib/utils";
-import { useCreateReview, useEngagementDetail, useReviewedEngagements } from "../api";
+import {
+  useCreateReview,
+  useEngagementDetail,
+  useReviewedEngagements,
+} from "../api";
 import {
   reviewSchema,
   type ReviewFormValues,
@@ -98,7 +102,11 @@ function ReviewForm({
                 describedBy={errors.rating ? "rating-error" : undefined}
               />
               {errors.rating ? (
-                <p id="rating-error" role="alert" className="font-onest text-[14px] text-alert">
+                <p
+                  id="rating-error"
+                  role="alert"
+                  className="font-onest text-[14px] text-alert"
+                >
                   {errors.rating.message}
                 </p>
               ) : null}
@@ -129,7 +137,10 @@ function ReviewForm({
             id="review-comment-help"
             className="flex justify-between gap-4 font-onest text-[14px] leading-[1.2]"
           >
-            <span role={errors.comment ? "alert" : undefined} className="text-alert">
+            <span
+              role={errors.comment ? "alert" : undefined}
+              className="text-alert"
+            >
               {errors.comment?.message}
             </span>
             <span className="shrink-0 font-light text-grey-200">
@@ -178,7 +189,10 @@ export function WriteReviewPage({ engagementId }: { engagementId: string }) {
           }
         />
       ) : (
-        <ErrorState message={getErrorMessage(error)} onRetry={() => refetch()} />
+        <ErrorState
+          message={getErrorMessage(error)}
+          onRetry={() => refetch()}
+        />
       );
   else if (data.status !== "completed")
     body = (
