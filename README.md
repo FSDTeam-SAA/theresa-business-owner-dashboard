@@ -21,30 +21,56 @@ accounts are sent back to the login page with `?error=AccessDenied`.
 
 ## Getting started
 
+**Requirements:** Node.js **22.22.x** and npm **10.9.x** (`nvm use` reads `.nvmrc`).
+`.npmrc` sets `engine-strict=true`, so installs fail on other Node versions on
+purpose. The **API must be running** on `NEXT_PUBLIC_API_URL`, with
+`http://localhost:3001` in its `CORS_ORIGIN`.
+
 ```bash
-nvm use                      # Node 22.22.2 (see .nvmrc)
-npm ci --ignore-scripts
+nvm use                           # Node 22.22.2 (see .nvmrc)
+npm ci                            # lifecycle scripts are disabled by .npmrc
 cp example.env.local .env.local   # then fill in the values below
-npm run dev                  # http://localhost:3001
+npm run dev                       # http://localhost:3001
 ```
 
-The API must be running on `NEXT_PUBLIC_API_URL`, with `http://localhost:3001`
-in its `CORS_ORIGIN`.
+Use `localhost` everywhere (not `127.0.0.1`): the API's refresh cookie is
+host-specific. To try the owner flow, sign up as a **business** on the website
+(or `/signup` here), enter the 6-digit email code (printed in the API's log in
+development when SMTP is not configured), then complete the application at
+`/apply`. An admin must approve it before matching unlocks.
 
 ### Environment variables
 
-| Variable                             | Purpose                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`                | API base, e.g. `http://localhost:5001/api/v1`. Must be HTTPS in production.    |
-| `NEXTAUTH_SECRET`                    | A unique secret per environment (`openssl rand -hex 32`).                      |
-| `NEXTAUTH_URL`                       | This app's URL (`http://localhost:3001` locally).                              |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key from the same account as the API's `STRIPE_SECRET_KEY`. |
-| `NEXT_PUBLIC_WEBSITE_URL`            | Marketing website URL.                                                         |
-| `NEXT_PUBLIC_*_DASHBOARD_URL`        | Per-role app URLs, used to hand a new account to the app for its role.         |
+| Variable                             | Purpose                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                | API base, e.g. `http://localhost:5001/api/v1`. Must be HTTPS in production.                           |
+| `NEXTAUTH_SECRET`                    | A unique secret per environment (`openssl rand -hex 32`).                                             |
+| `NEXTAUTH_URL`                       | This app's URL (`http://localhost:3001` locally).                                                     |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key from the same account as the API's `STRIPE_SECRET_KEY`.                        |
+| `NEXT_PUBLIC_WEBSITE_URL`            | Marketing website URL.                                                                                |
+| `NEXT_PUBLIC_*_DASHBOARD_URL`        | Per-role app URLs, used to hand a new account to the app for its role.                                |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`     | reCAPTCHA v3 site key, used when submitting the application. Empty locally; required in production.   |
+| `NEXT_PUBLIC_MEDIA_URL`              | Origin serving uploaded photos/logos (the API's `AWS_PUBLIC_BASE_URL`) so `next/image` may load them. |
 
 > `npm run build && npm start` runs in production mode, which requires an HTTPS
 > API URL and secure (`__Secure-`) cookies. Use `npm run dev` for local
 > testing over plain HTTP.
+
+---
+
+## Authentication and sessions
+
+- Only the `business` role can hold a session here. Sign up (`/signup`) emails a
+  6-digit code; `/verify-email?mode=signup` confirms it and signs the user in. An
+  unverified account that tries to sign in is routed to the same screen.
+- **Sessions refresh silently.** The API's refresh token is captured server-side at
+  login and stored only inside NextAuth's encrypted cookie (never in the
+  browser-readable session). `src/lib/backend-session.ts` renews the access token
+  shortly before it expires; if the refresh is rejected the session ends.
+- Cookies are named per app (`tbm-owner.*`) so the four apps don't overwrite each
+  other's sessions on `localhost`.
+- The dashboard header has a **notifications bell** (unread count, mark as read),
+  polled every 30 seconds.
 
 ---
 
@@ -106,7 +132,7 @@ src/
 ```
 
 Each feature (`overview`, `onboarding`, `matches`, `requests`, `contracts`,
-`payments`, `messages`, `reviews`, `settings`) keeps its API calls in
+`payments`, `messages`, `reviews`, `settings`, `notifications`, `account`) keeps its API calls in
 `api.ts` and its pure logic, with unit tests, in `utils.ts` / `schema.ts`.
 
 ---
