@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { useMatches, useRequestedBookkeepers } from "../api";
 import { matchesSubtitle, toCardModel, type MatchCardModel } from "../utils";
 import {
+  AiInsight,
   BookkeeperPhoto,
   MatchBadge,
   MetaRow,
@@ -67,6 +68,7 @@ function MatchCard({
           </ul>
         ) : null}
         <MetaRow items={card.meta} />
+        <AiInsight reasons={card.reasons} skillGaps={card.skillGaps} />
         {card.matchedOn.length ? (
           <p className="font-onest text-[13px] leading-[1.4] font-light text-muted-text">
             Matched on: {card.matchedOn.join(", ")}

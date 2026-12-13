@@ -26,7 +26,7 @@ export function safeHttpsUrl(value?: string | null) {
   }
 }
 
-function clean(values: (string | undefined | null)[]) {
+export function clean(values: (string | undefined | null)[]) {
   return values
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value));
@@ -107,7 +107,15 @@ export type MatchCardModel = {
   extraTags: number;
   meta: MetaItem[];
   matchedOn: string[];
+  reasons: string[];
+  skillGaps: string[];
 };
+
+/** The score to show: the AI's fit score when it ranked this candidate, else the rule score. */
+export function displayScore(match?: BookkeeperMatch | null) {
+  if (!match) return undefined;
+  return clampScore(match.ai ? match.ai.score : match.matchScore);
+}
 
 export function toCardModel(match: BookkeeperMatch): MatchCardModel {
   const { bookkeeper } = match;
@@ -117,11 +125,13 @@ export function toCardModel(match: BookkeeperMatch): MatchCardModel {
     userId: refId(bookkeeper.userId),
     name: bookkeeperName(bookkeeper),
     photo: bookkeeperPhoto(bookkeeper),
-    score: clampScore(match.matchScore),
+    score: displayScore(match) ?? 0,
     tags: visible,
     extraTags: extra,
     meta: metaItems(bookkeeper),
     matchedOn: clean(match.matchedOn ?? []),
+    reasons: clean(match.ai?.reasons ?? []),
+    skillGaps: clean(match.ai?.skillGaps ?? []),
   };
 }
 

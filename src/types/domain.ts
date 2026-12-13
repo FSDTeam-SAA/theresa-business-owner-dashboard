@@ -108,10 +108,19 @@ export type Bookkeeper = {
   engagmentType?: string;
 };
 
+/** AI rerank of the best rule matches: fit score, why, and what is missing. */
+export type AiMatchInfo = {
+  score: number;
+  reasons: string[];
+  skillGaps: string[];
+};
+
 export type BookkeeperMatch = {
   bookkeeper: Bookkeeper;
   matchScore: number;
   matchedOn: string[];
+  /** Null for candidates the AI did not rank, or when the AI was unavailable. */
+  ai?: AiMatchInfo | null;
 };
 
 export type RequestStatus = "pending" | "accepted" | "rejected";

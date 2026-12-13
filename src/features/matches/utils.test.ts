@@ -11,6 +11,7 @@ import {
   buildRequestPayload,
   cachedMatchTotal,
   createRequestSchema,
+  displayScore,
   emptyRequestForm,
   filledStars,
   findActiveEngagement,
@@ -61,6 +62,8 @@ describe("toCardModel", () => {
         { key: "availability", icon: "dot", text: "Full-time · Remote" },
       ],
       matchedOn: ["industry", "language"],
+      reasons: [],
+      skillGaps: [],
     });
   });
 
@@ -236,5 +239,35 @@ describe("request form", () => {
     expect(
       schema.safeParse({ ...emptyRequestForm, deadline: "2026-12-10" }).success,
     ).toBe(true);
+  });
+});
+
+describe("AI match info", () => {
+  const base: BookkeeperMatch = {
+    bookkeeper,
+    matchScore: 55,
+    matchedOn: ["Industry experience"],
+  };
+
+  it("shows the AI fit score and explanations when the AI ranked the candidate", () => {
+    const card = toCardModel({
+      ...base,
+      ai: {
+        score: 88,
+        reasons: ["Six years with retail clients", "  "],
+        skillGaps: ["No payroll experience listed"],
+      },
+    });
+    expect(card.score).toBe(88);
+    expect(card.reasons).toEqual(["Six years with retail clients"]);
+    expect(card.skillGaps).toEqual(["No payroll experience listed"]);
+  });
+
+  it("falls back to the rule score when the AI did not rank the candidate", () => {
+    const card = toCardModel({ ...base, ai: null });
+    expect(card.score).toBe(55);
+    expect(card.reasons).toEqual([]);
+    expect(displayScore(base)).toBe(55);
+    expect(displayScore(undefined)).toBeUndefined();
   });
 });

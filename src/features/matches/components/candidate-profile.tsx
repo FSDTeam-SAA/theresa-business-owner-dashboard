@@ -27,6 +27,8 @@ import {
   bookkeeperPhoto,
   bookkeeperSkills,
   clampScore,
+  clean,
+  displayScore,
   findActiveEngagement,
   formatLocation,
   matchesSubtitle,
@@ -36,6 +38,7 @@ import {
   safeHttpsUrl,
 } from "../utils";
 import {
+  AiInsight,
   BookkeeperPhoto,
   MatchBadge,
   MetaRow,
@@ -311,9 +314,13 @@ function ReviewsSection({ userId }: { userId: Id }) {
 function CandidateDetails({
   bookkeeper,
   score,
+  reasons,
+  skillGaps,
 }: {
   bookkeeper: Bookkeeper;
   score?: number;
+  reasons: string[];
+  skillGaps: string[];
 }) {
   const userId = refId(bookkeeper.userId);
   const [target, setTarget] = useState<RequestTarget | null>(null);
@@ -333,6 +340,12 @@ function CandidateDetails({
         requested={isRequested(bookkeeper._id)}
         engagementId={engagement?._id}
       />
+
+      {reasons.length || skillGaps.length ? (
+        <Section title="Why this match">
+          <AiInsight reasons={reasons} skillGaps={skillGaps} />
+        </Section>
+      ) : null}
 
       <Section title="Personal Information">
         <dl className="grid gap-4 sm:grid-cols-2">
@@ -511,7 +524,12 @@ function CandidateBody({ id }: { id: Id }) {
     );
   }
   return (
-    <CandidateDetails bookkeeper={bookkeeper.data} score={match?.matchScore} />
+    <CandidateDetails
+      bookkeeper={bookkeeper.data}
+      score={displayScore(match)}
+      reasons={clean(match?.ai?.reasons ?? [])}
+      skillGaps={clean(match?.ai?.skillGaps ?? [])}
+    />
   );
 }
 

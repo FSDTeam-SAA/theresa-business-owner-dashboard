@@ -26,6 +26,46 @@ export function MatchBadge({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Why a candidate fits and what the AI could not find evidence for. */
+export function AiInsight({
+  reasons,
+  skillGaps,
+}: {
+  reasons: string[];
+  skillGaps: string[];
+}) {
+  if (!reasons.length && !skillGaps.length) return null;
+  return (
+    <div className="flex flex-col gap-2 font-onest text-[14px] leading-[1.5] text-ink">
+      {reasons.length ? (
+        <div>
+          <p className="font-medium">Why this match</p>
+          <ul className="list-disc pl-5 font-light">
+            {reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {skillGaps.length ? (
+        <div>
+          <p className="font-medium">Worth checking in the interview</p>
+          <ul className="flex flex-wrap gap-2" aria-label="Possible gaps">
+            {skillGaps.map((gap) => (
+              <li
+                key={gap}
+                className="rounded-full bg-amber-50 px-3 py-1 text-[13px] text-amber-900"
+              >
+                {gap}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function SkillTag({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-center justify-center rounded-[4px] bg-[#b3c7c659] px-3 py-2 font-onest text-[14px] leading-[1.2] text-ink-400">
