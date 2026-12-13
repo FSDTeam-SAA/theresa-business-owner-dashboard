@@ -89,9 +89,9 @@ export function MessagesPage() {
   const canSend =
     Boolean(userId) && !active.isPending && !(active.isError && !messages.length);
 
-  async function handleSend(text: string) {
+  async function handleSend(text: string, files: File[]) {
     try {
-      await send.mutateAsync(text);
+      await send.mutateAsync({ text, files });
       return true;
     } catch {
       return false;
@@ -130,6 +130,7 @@ export function MessagesPage() {
         onSend={handleSend}
         sending={send.isPending}
         canSend={canSend}
+        allowAttachments={!isSupport}
         className={cn("flex-1 lg:flex", requested ? "flex" : "hidden")}
       />
     </div>

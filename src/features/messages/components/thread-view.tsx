@@ -9,6 +9,7 @@ import { asRef, fullName, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { UserRef } from "@/types/domain";
 import { isMine, isTempId, type ChatMessage, type ThreadSummary } from "../utils";
+import { AttachmentChips } from "./attachment-chips";
 import { MessageComposer } from "./message-composer";
 import { ThreadAvatar } from "./thread-avatar";
 
@@ -39,14 +40,17 @@ function MessageBubble({
     return (
       <li className="flex w-full flex-col items-end gap-1">
         <span className="sr-only">You:</span>
-        <p
-          className={cn(
-            "max-w-[85%] rounded-tl-[14px] rounded-tr-[14px] rounded-br-[4px] rounded-bl-[14px] bg-brand-900 px-3.5 py-2.5 font-onest text-[16px] leading-[1.2] font-light wrap-break-word whitespace-pre-wrap text-mist sm:max-w-[70%]",
-            pending && "opacity-70",
-          )}
-        >
-          {message.text}
-        </p>
+        {message.text ? (
+          <p
+            className={cn(
+              "max-w-[85%] rounded-tl-[14px] rounded-tr-[14px] rounded-br-[4px] rounded-bl-[14px] bg-brand-900 px-3.5 py-2.5 font-onest text-[16px] leading-[1.2] font-light wrap-break-word whitespace-pre-wrap text-mist sm:max-w-[70%]",
+              pending && "opacity-70",
+            )}
+          >
+            {message.text}
+          </p>
+        ) : null}
+        <AttachmentChips attachments={message.attachments} mine />
         {stamp}
       </li>
     );
@@ -64,9 +68,12 @@ function MessageBubble({
       )}
       <div className="flex max-w-[85%] min-w-0 flex-col items-start gap-1 sm:max-w-[70%]">
         <span className="sr-only">{senderName}:</span>
-        <p className="rounded-tl-[14px] rounded-tr-[14px] rounded-br-[14px] rounded-bl-[4px] border border-[#eff1f1] bg-white px-[15px] py-[11px] font-onest text-[16px] leading-[1.2] font-light wrap-break-word whitespace-pre-wrap text-[#102a2b]">
-          {message.text}
-        </p>
+        {message.text ? (
+          <p className="rounded-tl-[14px] rounded-tr-[14px] rounded-br-[14px] rounded-bl-[4px] border border-[#eff1f1] bg-white px-[15px] py-[11px] font-onest text-[16px] leading-[1.2] font-light wrap-break-word whitespace-pre-wrap text-[#102a2b]">
+            {message.text}
+          </p>
+        ) : null}
+        <AttachmentChips attachments={message.attachments} mine={false} />
         {stamp}
       </div>
     </li>
@@ -86,6 +93,7 @@ export function ThreadView({
   onSend,
   sending,
   canSend,
+  allowAttachments = false,
   className,
 }: {
   thread: ThreadSummary;
@@ -97,9 +105,10 @@ export function ThreadView({
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
-  onSend: (text: string) => Promise<boolean>;
+  onSend: (text: string, files: File[]) => Promise<boolean>;
   sending: boolean;
   canSend: boolean;
+  allowAttachments?: boolean;
   className?: string;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -224,7 +233,12 @@ export function ThreadView({
         )}
       </div>
 
-      <MessageComposer onSend={onSend} sending={sending} disabled={!canSend} />
+      <MessageComposer
+        onSend={onSend}
+        sending={sending}
+        disabled={!canSend}
+        allowAttachments={allowAttachments}
+      />
     </section>
   );
 }

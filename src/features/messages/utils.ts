@@ -1,6 +1,7 @@
 import { asRef, fullName, refId } from "@/lib/format";
 import type {
   EngagementMessage,
+  MessageAttachment,
   Id,
   MessagesInbox,
   SupportMessage,
@@ -10,6 +11,7 @@ import type {
 export const SUPPORT_THREAD = "support";
 export const MESSAGE_PAGE_SIZE = 50;
 export const MESSAGE_MAX_LENGTH = 5000;
+export const MAX_ATTACHMENTS = 5;
 const TEMP_PREFIX = "temp-";
 
 /** Row of `GET /engagement/inbox/me` (used only for unread counts). */
@@ -23,6 +25,7 @@ export type ChatMessage = {
   _id: Id;
   senderId: Id | UserRef;
   text: string;
+  attachments?: MessageAttachment[];
   createdAt: string;
 };
 
@@ -145,7 +148,12 @@ export function buildThreadList(
           ? `Bookkeeper · ${thread.projectTitle}`
           : "Bookkeeper",
         avatar: person?.profilePicture,
-        preview: previewText(thread.lastMessage?.text),
+        preview: previewText(
+          thread.lastMessage?.text,
+          thread.lastMessage?.attachments?.length
+            ? "Sent an attachment"
+            : undefined,
+        ),
         lastAt: thread.lastMessage?.createdAt,
         unreadCount: unreadById.get(id) ?? 0,
       },

@@ -77,7 +77,11 @@ export function useDeleteDocument() {
 }
 
 /** Files are private: fetch through the authenticated API, then save the blob. */
-export async function downloadDocument(doc: VaultDocument) {
+export async function downloadDocument(doc: {
+  _id: string;
+  title: string;
+  latest?: { originalName?: string };
+}) {
   const { data } = await api.get<Blob>(`/documents/${doc._id}/download`, {
     responseType: "blob",
     timeout: UPLOAD_TIMEOUT_MS,
@@ -85,7 +89,7 @@ export async function downloadDocument(doc: VaultDocument) {
   const url = URL.createObjectURL(data);
   const link = document.createElement("a");
   link.href = url;
-  link.download = doc.latest?.originalName ?? doc.title;
+  link.download = doc.latest?.originalName || doc.title;
   document.body.appendChild(link);
   link.click();
   link.remove();

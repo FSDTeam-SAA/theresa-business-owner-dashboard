@@ -210,11 +210,21 @@ export type Engagement = {
   updatedAt?: string;
 };
 
+/** A vault file shared in a message (`GET /documents/:id/download`). */
+export type MessageAttachment = {
+  _id: Id;
+  title: string;
+  originalName?: string;
+  mime?: string;
+  size?: number;
+};
+
 export type EngagementMessage = {
   _id: Id;
   engagementId: Id;
   senderId: Id | UserRef;
   text: string;
+  attachments?: MessageAttachment[];
   readAt?: string;
   createdAt: string;
 };
