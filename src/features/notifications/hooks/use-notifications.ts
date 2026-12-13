@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRealtimeConnected } from "@/Providers/RealtimeProvider";
 import { queryKeys } from "@/lib/query-keys";
+import { pollInterval } from "@/lib/realtime-sync";
 import {
   getUnreadCount,
   listNotifications,
@@ -7,12 +9,13 @@ import {
   markNotificationRead,
 } from "../api/notifications.api";
 
-/** Badge count; polled every 30 s while the tab is visible (no websocket yet). */
+/** Badge count; pushed over the socket, polled every 30 s (60 s when connected) as a fallback. */
 export function useUnreadNotifications() {
+  const connected = useRealtimeConnected();
   return useQuery({
     queryKey: queryKeys.notificationsUnread,
     queryFn: getUnreadCount,
-    refetchInterval: 30_000,
+    refetchInterval: pollInterval(connected, 30_000),
     refetchIntervalInBackground: false,
   });
 }

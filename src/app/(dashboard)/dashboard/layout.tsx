@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { RealtimeProvider } from "@/Providers/RealtimeProvider";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -8,5 +9,9 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <RealtimeProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </RealtimeProvider>
+  );
 }
