@@ -20,6 +20,8 @@ export type CurrentUser = UserRef & {
   phoneNumber?: string;
   address?: string;
   role: string;
+  /** Given at business sign-up; pre-fills the intake form's business name. */
+  companyName?: string;
   status?: "active" | "suspended";
   createdAt?: string;
 };

@@ -107,6 +107,7 @@ function ApplicationContent() {
       defaults={{
         ...emptyApplication,
         fullName: me ? fullName(me, "") : "",
+        businessName: me?.companyName ?? "",
         businessEmail: me?.email ?? "",
       }}
       onSubmitted={() => setSubmitted(true)}

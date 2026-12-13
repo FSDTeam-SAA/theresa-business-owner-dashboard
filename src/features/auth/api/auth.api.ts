@@ -60,6 +60,8 @@ export async function registerAccount(input: {
   email: string;
   password: string;
   role: AccountRole;
+  /** Business accounts only; pre-fills the owner intake form. */
+  companyName?: string;
 }) {
   return postPublic<unknown>(
     "/auth/register",

@@ -292,3 +292,50 @@ describe("email verification after sign-up (proposal addendum 03)", () => {
     );
   });
 });
+
+describe("business sign-up", () => {
+  it("sends the company name so the intake form can pre-fill it", async () => {
+    const originalFetch = global.fetch;
+    const originalApiUrl = process.env.NEXT_PUBLIC_API_URL;
+    process.env.NEXT_PUBLIC_API_URL = "http://localhost:5001/api/v1";
+    // jsdom has neither fetch nor AbortSignal.timeout.
+    const originalTimeout = AbortSignal.timeout;
+    AbortSignal.timeout = () => new AbortController().signal;
+    const fetchSpy = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ success: true, data: {} }),
+    });
+    global.fetch = fetchSpy as unknown as typeof fetch;
+    jest
+      .mocked(signIn)
+      .mockResolvedValue({ error: "stop", status: 401, ok: false, url: null });
+    render(<SignupForm defaultAccountType="business" />);
+    fireEvent.change(screen.getByLabelText("First Name"), {
+      target: { value: "Sarah" },
+    });
+    fireEvent.change(screen.getByLabelText("Last Name"), {
+      target: { value: "Lee" },
+    });
+    fireEvent.change(screen.getByLabelText("Company Name"), {
+      target: { value: "Acme Bakery" },
+    });
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "sarah@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password", { exact: true }), {
+      target: { value: "secret-pass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign Up" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain("/auth/register");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      role: "business",
+      companyName: "Acme Bakery",
+    });
+    global.fetch = originalFetch;
+    AbortSignal.timeout = originalTimeout;
+    process.env.NEXT_PUBLIC_API_URL = originalApiUrl;
+  });
+});

@@ -78,6 +78,9 @@ export function SignupForm({
         email: values.email,
         password: values.password,
         role: values.accountType,
+        ...(values.accountType === "business" && values.companyName
+          ? { companyName: values.companyName }
+          : {}),
       });
     } catch (error) {
       setMessage(errorMessage(error));
