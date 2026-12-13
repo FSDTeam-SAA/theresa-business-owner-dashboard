@@ -25,6 +25,11 @@ import { DeliverablesPanel } from "@/features/project/deliverables-panel";
 import { MilestonesPanel } from "@/features/project/milestones-panel";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SignContractDialog } from "./sign-contract-dialog";
+import { useSigningMode } from "@/features/docusign/api";
+import {
+  DocusignReturnNotice,
+  DocusignSignButton,
+} from "@/features/docusign/docusign-ui";
 import { ContractHeaderBadge, ScopeStatusPill } from "./status-pills";
 import {
   ctaLink,
@@ -117,6 +122,10 @@ export function ContractDetail({ id }: { id: string }) {
             <TimelineCard engagement={data} />
           </div>
         </div>
+        <DocusignReturnNotice
+          engagementId={data._id}
+          onSynced={() => void refetch()}
+        />
         <ContractActions engagement={data} />
       </main>
     </>
@@ -348,11 +357,20 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
   const decline = useDeclineEngagement();
   const complete = useCompleteEngagement();
   const { status, _id: id } = engagement;
+  const docusign = useSigningMode().data?.method === "docusign";
 
   const uploadIcon = <MaskIcon src={`${ICONS}/upload-cloud.svg`} size={14} />;
 
   let primary: React.ReactNode = null;
-  if (status === "bookkeeper_signed")
+  if (status === "bookkeeper_signed" && docusign)
+    primary = (
+      <DocusignSignButton
+        engagementId={id}
+        label="Sign with DocuSign"
+        className={primaryAction}
+      />
+    );
+  else if (status === "bookkeeper_signed")
     primary = (
       <button
         type="button"
@@ -419,7 +437,7 @@ function ContractActions({ engagement }: { engagement: Engagement }) {
       ) : null}
       {primary}
 
-      {status === "bookkeeper_signed" ? (
+      {status === "bookkeeper_signed" && !docusign ? (
         <SignContractDialog
           engagement={engagement}
           open={signOpen}
