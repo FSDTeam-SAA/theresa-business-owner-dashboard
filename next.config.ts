@@ -20,6 +20,8 @@ function mediaPattern() {
 }
 
 const nextConfig: NextConfig = {
+  // Self-contained server output for the Docker image (see Dockerfile).
+  output: "standalone",
   poweredByHeader: false,
   images: {
     remotePatterns: [
