@@ -55,7 +55,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form
+    <form method="post"
       className={styles.form}
       noValidate
       onSubmit={handleSubmit(submit)}
@@ -118,7 +118,7 @@ export function ResetPasswordForm() {
   return (
     <>
       <FormErrors errors={errors} submitCount={submitCount} />
-      <form
+      <form method="post"
         className={styles.form}
         noValidate
         onSubmit={handleSubmit(submit)}

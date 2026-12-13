@@ -136,7 +136,7 @@ export function LoginForm({
   return (
     <>
       <FormErrors errors={errors} submitCount={submitCount} />
-      <form
+      <form method="post"
         className={`${styles.form} ${styles.loginForm}`}
         noValidate
         onSubmit={handleSubmit(submit)}

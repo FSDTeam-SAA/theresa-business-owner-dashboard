@@ -117,7 +117,7 @@ export function SignupForm({
   return (
     <>
       <FormErrors errors={errors} submitCount={submitCount} />
-      <form
+      <form method="post"
         className={styles.form}
         noValidate
         onSubmit={handleSubmit(submit)}

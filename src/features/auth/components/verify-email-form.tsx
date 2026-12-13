@@ -105,7 +105,7 @@ export function VerifyEmailForm({
   }, []);
 
   return (
-    <form
+    <form method="post"
       className={styles.form}
       noValidate
       onSubmit={handleSubmit(submit)}

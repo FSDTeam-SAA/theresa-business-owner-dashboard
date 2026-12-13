@@ -95,7 +95,7 @@ export function PasswordForm() {
           After you change your password you will be signed out of every device.
         </p>
       </div>
-      <form noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-6">
+      <form method="post" noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-6">
         <fieldset disabled={busy} className="flex w-full max-w-[720px] min-w-0 flex-col gap-4">
           <legend className="sr-only">Password</legend>
           <PasswordInput
