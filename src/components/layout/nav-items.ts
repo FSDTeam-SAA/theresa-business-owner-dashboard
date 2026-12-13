@@ -28,6 +28,7 @@ export const dashboardNavItems: DashboardNavItem[] = [
   { label: "Disputes", href: "/dashboard/disputes", icon: icon("reviews") },
   { label: "Messages", href: "/dashboard/messages", icon: icon("messages") },
   { label: "Payments", href: "/dashboard/payments", icon: icon("payments") },
+  { label: "Plans", href: "/dashboard/subscribe", icon: icon("payments") },
   { label: "Settings", href: "/dashboard/settings", icon: icon("settings") },
 ];
 

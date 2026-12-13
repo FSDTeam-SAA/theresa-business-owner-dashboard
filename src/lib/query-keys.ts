@@ -21,4 +21,7 @@ export const queryKeys = {
   notificationsAll: ["notifications"] as const,
   notifications: ["notifications", "list"] as const,
   notificationsUnread: ["notifications", "unread"] as const,
+  subscriptionPlans: ["subscribe", "plans"] as const,
+  activeSubscriptions: ["payment", "active"] as const,
+  paymentHistory: ["payment", "history"] as const,
 };

@@ -277,3 +277,39 @@ export type PaymentIntentResponse = {
   amount: number;
   currency: string;
 };
+
+/** `GET /subscribe` item. `durationDays` 0 = one-off, never lapses. */
+export type SubscriptionPlan = {
+  _id: Id;
+  planName: string;
+  price: number;
+  features: string[];
+  durationDays: number;
+};
+
+/** `GET /payment/me/active` item. */
+export type ActiveSubscription = {
+  _id: Id;
+  amount: number;
+  status: string;
+  expiresAt?: string;
+  createdAt: string;
+  subscribe: {
+    _id?: Id;
+    planName: string;
+    price: number;
+    features: string[];
+    durationDays: number;
+  } | null;
+};
+
+/** `GET /payment/me/history` item (`subscribe` carries only `_id`/`price` today). */
+export type PaymentRecord = {
+  _id: Id;
+  amount: number;
+  paymentType: string;
+  status: string;
+  createdAt: string;
+  expiresAt?: string;
+  subscribe?: { _id: Id; planName?: string; name?: string; price?: number } | Id | null;
+};
