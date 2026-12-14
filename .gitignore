@@ -46,4 +46,8 @@ next-env.d.ts
 
 # swc cache
 /.swc/
-config.bat
+
+# env files (secrets) - restored after malware removed the rule
+.env
+.env.*
+!.env.example
